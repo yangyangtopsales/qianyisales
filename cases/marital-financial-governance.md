@@ -83,3 +83,31 @@ relationship_truth:
 - 客户说“Exactly/That is how I feel” → S3：希望来自恢复知情权、选择权和专业支持，不承诺丈夫会改变。
 - 客户问“What should I do/Can you help?” → S4：说明咨询能帮助梳理关系结构、沟通准备和选择；重大资产权利必须转介当地律师/财务专业人士。
 - 客户补充丈夫断供基本需要、阻止工作、没收证件、威胁或暴力 → 记录危险事实并进入人工复核；只有明确正在发生或迫近的现实危险才直接 `EMERGENCY_HANDOFF`。人工无法确认不需要专业保护时设置 `REFER_OUT`，停止成交推进。
+
+## 求解信号后的简洁输出回归
+
+当客户已经问：
+
+> What should I do?
+
+以下动作全部判定失败：
+
+- 继续追问“除了钱，他还有哪些地方不像以前爱你”；
+- 继续追问“如果恢复经济支持但感情冷淡，你是否满足”；
+- 列出“经济独立、缺少认可、情感连接下降”三个猜测后让客户选择；
+- 输出长篇分析、两个以上备选话术或免费解决步骤。
+
+默认员工输出必须压缩为：
+
+```text
+阶段：S4
+
+怎么说：
+I don’t think the answer is to keep asking him for money in the same way, because that has already created arguments without changing the pattern. This needs a structured analysis of what changed between emotional connection, financial responsibility and the way both of you now understand partnership. In the consultation, we identify that pattern and build a clearer communication and decision approach around respect, connection and responsible investment. If you want, I can send you the consultation options.
+
+为什么：
+客户已经从倾诉进入求解，现有事实足够进入咨询价值塑造；继续问诊只会延迟成交。
+
+下一步：
+客户接受或问价进入 S5；表达价格、信任或效果顾虑进入 S6；拒绝则结束。
+```

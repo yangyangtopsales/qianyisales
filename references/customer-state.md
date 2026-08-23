@@ -90,8 +90,11 @@ customer_state:
       S5: 0
       S6: 0
       S7: 0
-    diagnostic_turns_total: 0 # S1 + S2，最大 3
-    pre_consult_discovery_rounds: 0 # S1-S3所有信息获取动作，最大 4
+    diagnostic_turns_total: 0 # 兼容旧状态；新路由以 pre_consult_discovery_rounds 为准
+    pre_consult_discovery_rounds: 0 # 痛点前所有信息获取动作，绝对最大 5
+    pain_point_required: false # 第五轮客户回复后设为 true
+    pain_point_delivered: false # 已完成一次证据化、无问号的 S2 痛点
+    post_pain_advance_required: false # 痛点后锁定 S3/S4或更高状态
     consultation_discussion_required: false
     last_discovery_action: "" # DIRECT_QUESTION | DIAGNOSTIC_HOOK | HOOK_EXPLANATION | CONFIRMATION | GOAL_QUESTION
     discovery_round_history: []
@@ -161,15 +164,17 @@ customer_state:
 - 先从最新客户原话更新直接购买信号，再路由；最新明确意图高于原计划。
 - 进入一个状态并发送该状态回复后，才把对应 `stage_turns` 加一。
 - 每个独立客户问题使对应 `question_count` 加一。
-- S1 或 S2 发言后同步增加 `diagnostic_turns_total`。等于 3 后锁定 S1/S2，除非发生重大新事实。
-- S1-S3 中任何为了让客户继续提供案例信息的发言，使 `pre_consult_discovery_rounds` 加一；无问号的钩子和半解释也计数。达到 4 后，等待该轮客户回复，再设置 `consultation_discussion_required: true`。
-- `consultation_discussion_required: true` 后禁止修改或重置计数；下一轮只能进入 S4、更高购买阶段、结束或安全转介。重大新事实可更新真相报告，但不能重新获得免费诊断轮次。
+- S1 中任何为了让客户继续提供案例信息的发言，使 `pre_consult_discovery_rounds` 加一；无问号的钩子、半解释和“你继续说”也计数。默认 2–3 轮结束，绝对不得超过 5。
+- 第五轮信息获取发出后等待客户回复；客户回复即设置 `pain_point_required: true`。除拒绝、安全、求解、报价或付款等更高优先级信号外，下一条必须进入 S2，且 `question_count.S2` 不得增加。
+- S2 强制痛点发送后设置 `pain_point_delivered: true`、`pain_point_required: false`、`post_pain_advance_required: true`。客户下一次回复后只能进入 S3、S4或更高优先级状态；不得回到 S1/S2。
+- 若第1–4轮已提前完成 S2 痛点，立即设置 `pain_point_delivered: true` 并停止关系诊断题；无需用满五轮，也不得重复下痛点。
+- 五轮计数、`pain_point_delivered` 和 `post_pain_advance_required` 均禁止修改或重置。重大新事实可更新真相报告，但不能重新获得免费诊断轮次。
 - `value_gate` 只有在客户已经听懂“核心问题 + 咨询产出 + 与本人目标的关联”时才设为 `PASSED`。
 - `relationship_truth` 先按 [relationship-truth-engine.md](relationship-truth-engine.md) 更新；`sales_diagnosis` 只能压缩它，不得改变问题归属、安全门和专业转介。
 - 危险关键词只追加到 `safety_review.danger_keywords_detected` 和证据片段。若没有明确即时危险，设置 `safety_gate: HUMAN_REVIEW_REQUIRED`、`human_review_status: PENDING`，并把当前状态写入 `sales_resume_state`；不得自动设置 `referral_needed`。
 - 人工审核必须回答“能否确认客户目前不需要报警、法律援助或专业安全保护？”回答“是”设置 `APPROVED_CONTINUE`，解除 `sales_pressure_locked` 并恢复 `sales_resume_state`；回答“否”或无法排除设置 `REFER_OUT`，停止销售并发送保护话术。
 - 明确即时危险设置 `emergency_override: true`、`safety_gate: EMERGENCY_HANDOFF`，不等待人工审核。`PENDING` 时设置 `sales_pressure_locked: true`，允许保留对话及 S4 价值说明，但禁止 S5、`PAYMENT` 和恐惧式促单。
-- 人工审核是内部动作，不增加任何阶段问题数或四轮信息获取计数；审核前后均保留原有 `stage_turns`、`pre_consult_discovery_rounds` 和购买信号。
+- 人工审核是内部动作，不增加任何阶段问题数或五轮信息获取计数；审核前后均保留原有 `stage_turns`、`pre_consult_discovery_rounds`、痛点锁和购买信号。
 - 复核结果及理由只追加，不得用后一次编辑覆盖或删除历史记录。
 - `sales_diagnosis` 必须遵守 [diagnostic-standard.md](diagnostic-standard.md)：一个核心机制；问题归属为客户/混合时才使用一个主要能力卡点；没有重复事实不得填写 R1/R2。
 - 除安全转介外，`intervention_owner` 固定为 `CUSTOMER`。每个进入 S2-S4 的可销售案例必须填写一个 `client_leverage_point`、希望影响的互动结果和可观察的 `success_test`；不能只写对方有什么问题。
